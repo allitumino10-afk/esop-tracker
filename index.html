@@ -1,0 +1,1735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ESOP Tracker - Find New Employee Stock Ownership Plans</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      min-height: 100vh;
+      color: #e0e0e0;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    header {
+      text-align: center;
+      padding: 40px 0;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      color: #4fc3f7;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      color: #90a4ae;
+      font-size: 1.1rem;
+    }
+
+    .search-panel {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      padding: 30px;
+      margin-bottom: 30px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .search-row {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+    }
+
+    .form-group {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      color: #b0bec5;
+      font-size: 0.9rem;
+    }
+
+    input[type="date"],
+    input[type="text"],
+    input[type="file"],
+    select {
+      width: 100%;
+      padding: 12px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 1rem;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: #4fc3f7;
+      box-shadow: 0 0 0 3px rgba(79, 195, 247, 0.2);
+    }
+
+    .btn {
+      padding: 12px 30px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #4fc3f7, #29b6f6);
+      color: #1a1a2e;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 20px rgba(79, 195, 247, 0.4);
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, #66bb6a, #43a047);
+      color: white;
+    }
+
+    .btn-success:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 20px rgba(102, 187, 106, 0.4);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: #b0bec5;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+
+    .results-count {
+      color: #4fc3f7;
+      font-size: 1.2rem;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    .results-table-container {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      overflow-x: auto;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1100px;
+    }
+
+    th {
+      background: rgba(79, 195, 247, 0.2);
+      padding: 16px;
+      text-align: left;
+      font-weight: 600;
+      color: #4fc3f7;
+      position: sticky;
+      top: 0;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    tr:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .editable {
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 4px;
+      transition: background 0.2s;
+      min-width: 80px;
+      display: inline-block;
+    }
+
+    .editable:hover {
+      background: rgba(79, 195, 247, 0.2);
+    }
+
+    .editable:focus {
+      outline: 2px solid #4fc3f7;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .editable.empty {
+      color: #607d8b;
+      font-style: italic;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 60px;
+    }
+
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 4px solid rgba(79, 195, 247, 0.2);
+      border-top-color: #4fc3f7;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 20px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px;
+      color: #90a4ae;
+    }
+
+    .empty-state svg {
+      width: 80px;
+      height: 80px;
+      margin-bottom: 20px;
+      opacity: 0.5;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .tab {
+      padding: 10px 20px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      color: #b0bec5;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tab:hover, .tab.active {
+      background: rgba(79, 195, 247, 0.2);
+      border-color: #4fc3f7;
+      color: #4fc3f7;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .data-source-info {
+      margin-top: 20px;
+      padding: 15px;
+      background: rgba(255, 193, 7, 0.1);
+      border: 1px solid rgba(255, 193, 7, 0.3);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      color: #ffd54f;
+    }
+
+    .data-source-info a {
+      color: #4fc3f7;
+    }
+
+    .instructions {
+      background: rgba(79, 195, 247, 0.1);
+      border: 1px solid rgba(79, 195, 247, 0.3);
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .instructions h3 {
+      color: #4fc3f7;
+      margin-bottom: 15px;
+    }
+
+    .instructions ol {
+      margin-left: 20px;
+      line-height: 1.8;
+    }
+
+    .instructions a {
+      color: #4fc3f7;
+    }
+
+    .file-drop {
+      border: 2px dashed rgba(79, 195, 247, 0.5);
+      border-radius: 12px;
+      padding: 40px;
+      text-align: center;
+      margin: 20px 0;
+      transition: all 0.3s;
+    }
+
+    .file-drop:hover, .file-drop.drag-over {
+      border-color: #4fc3f7;
+      background: rgba(79, 195, 247, 0.1);
+    }
+
+    .file-drop input {
+      display: none;
+    }
+
+    .manual-entry {
+      margin-top: 20px;
+    }
+
+    .manual-entry-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 15px;
+      margin-bottom: 15px;
+    }
+
+    .news-source {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 15px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .news-source a {
+      color: #4fc3f7;
+      text-decoration: none;
+    }
+
+    .news-source a:hover {
+      text-decoration: underline;
+    }
+
+    .news-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 15px;
+      transition: all 0.2s;
+    }
+
+    .news-card:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(79, 195, 247, 0.3);
+    }
+
+    .news-card h4 {
+      color: #4fc3f7;
+      margin-bottom: 10px;
+    }
+
+    .news-card p {
+      color: #b0bec5;
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+
+    .news-card .meta {
+      color: #607d8b;
+      font-size: 0.85rem;
+      margin-top: 10px;
+    }
+
+    .news-card .add-btn {
+      margin-top: 10px;
+    }
+
+    .save-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      transition: all 0.3s;
+    }
+
+    .save-status.saved {
+      background: rgba(102, 187, 106, 0.15);
+      color: #66bb6a;
+      border: 1px solid rgba(102, 187, 106, 0.3);
+    }
+
+    .save-status.saving {
+      background: rgba(255, 193, 7, 0.15);
+      color: #ffd54f;
+      border: 1px solid rgba(255, 193, 7, 0.3);
+    }
+
+    .save-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .saved .save-dot {
+      background: #66bb6a;
+    }
+
+    .saving .save-dot {
+      background: #ffd54f;
+      animation: pulse 1s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .backup-section {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .backup-section input[type="file"] {
+      display: none;
+    }
+
+    .btn-warning {
+      background: linear-gradient(135deg, #ffa726, #fb8c00);
+      color: #1a1a2e;
+    }
+
+    .btn-warning:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 20px rgba(255, 167, 38, 0.4);
+    }
+
+    .tab-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 10px;
+      background: #4fc3f7;
+      color: #1a1a2e;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-left: 6px;
+    }
+
+    @media (max-width: 768px) {
+      .search-row {
+        flex-direction: column;
+      }
+
+      .form-group {
+        width: 100%;
+      }
+
+      table {
+        font-size: 0.85rem;
+      }
+
+      th, td {
+        padding: 10px 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>ESOP Tracker</h1>
+      <p class="subtitle">Track newly established Employee Stock Ownership Plans in the US</p>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('import')">Import Data</button>
+      <button class="tab" onclick="showTab('lookup')">Company Lookup</button>
+      <button class="tab" onclick="showTab('news')">News & Announcements</button>
+      <button class="tab" onclick="showTab('manual')">Manual Entry</button>
+      <button class="tab" onclick="showTab('results')" id="resultsTab">View/Edit Data<span class="tab-badge" id="dataBadge" style="display:none;">0</span></button>
+    </div>
+
+    <!-- Import Tab -->
+    <div id="import-tab" class="tab-content active">
+      <div class="search-panel">
+        <div class="instructions">
+          <h3>How to Get ESOP Data</h3>
+          <ol>
+            <li>Go to the <a href="https://www.efast.dol.gov/5500search/" target="_blank">DOL EFAST2 Search</a></li>
+            <li>In the search form:
+              <ul>
+                <li>Set "Plan Type" to "Pension"</li>
+                <li>Enter your desired date range</li>
+                <li>In the Plan Name field, type "ESOP" to filter</li>
+              </ul>
+            </li>
+            <li>Click "Search" and then "Export to CSV"</li>
+            <li>Upload the CSV file below</li>
+          </ol>
+        </div>
+
+        <div class="file-drop" id="fileDrop" onclick="document.getElementById('fileInput').click()">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom: 15px;">
+            <path d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+          </svg>
+          <p style="font-size: 1.1rem; margin-bottom: 10px;">Click or drag CSV file here</p>
+          <p style="color: #90a4ae; font-size: 0.9rem;">Supports DOL Form 5500 CSV exports</p>
+          <input type="file" id="fileInput" accept=".csv,.xlsx,.xls" onchange="handleFileUpload(event)">
+        </div>
+
+        <div class="data-source-info">
+          <strong>Alternative Data Source:</strong> You can also download complete ESOP datasets from the
+          <a href="https://www.nceo.org/research/data/national-esop-database" target="_blank">NCEO National ESOP Database</a>
+          (paid) or the
+          <a href="https://www.dol.gov/agencies/ebsa/about-ebsa/our-activities/public-disclosure/foia/form-5500-datasets" target="_blank">DOL Form 5500 Datasets</a>
+          (free, requires more processing).
+        </div>
+      </div>
+    </div>
+
+    <!-- Company Lookup Tab -->
+    <div id="lookup-tab" class="tab-content">
+      <div class="search-panel">
+        <h3 style="color: #4fc3f7; margin-bottom: 20px;">Company Lookup</h3>
+        <p style="color: #90a4ae; margin-bottom: 20px;">
+          Enter a company name below to search for ESOP information. This will open search results to help you find the company's website, phone, CEO/Owner, CFO, and ESOP establishment date.
+        </p>
+
+        <div class="search-row" style="margin-bottom: 20px;">
+          <div class="form-group" style="flex: 2;">
+            <label for="lookupCompany">Company Name</label>
+            <input type="text" id="lookupCompany" placeholder="Enter company name (e.g., Acme Corporation)">
+          </div>
+          <div class="form-group">
+            <button class="btn btn-primary" onclick="lookupCompany()">Search Company Info</button>
+          </div>
+        </div>
+
+        <div id="lookupResults" style="margin-top: 20px;">
+          <div class="instructions">
+            <h3>How Company Lookup Works</h3>
+            <ol style="line-height: 2;">
+              <li>Enter the company name above and click "Search Company Info"</li>
+              <li>Multiple search tabs will open with results from different sources</li>
+              <li>Review the search results to find:
+                <ul style="margin-left: 20px; margin-top: 5px;">
+                  <li><strong>Website</strong> - Usually in the first Google result or press release</li>
+                  <li><strong>Phone</strong> - Check the company website's Contact page</li>
+                  <li><strong>CEO/Owner</strong> - Look in press releases or LinkedIn</li>
+                  <li><strong>CFO</strong> - Check LinkedIn or company About/Leadership page</li>
+                  <li><strong>ESOP Date</strong> - Found in press releases announcing the ESOP</li>
+                </ul>
+              </li>
+              <li>Fill in the form below with the information you find</li>
+              <li>Click "Add to Tracker" to save the company</li>
+            </ol>
+          </div>
+        </div>
+
+        <div id="lookupForm" style="display: none; margin-top: 30px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1);">
+          <h4 style="color: #4fc3f7; margin-bottom: 20px;">Add Company Details</h4>
+
+          <div class="manual-entry-row">
+            <div class="form-group">
+              <label for="lookupName">Company Name</label>
+              <input type="text" id="lookupName" readonly style="background: rgba(255,255,255,0.05);">
+            </div>
+            <div class="form-group">
+              <label for="lookupWebsite">Website</label>
+              <input type="text" id="lookupWebsite" placeholder="www.example.com">
+            </div>
+            <div class="form-group">
+              <label for="lookupPhone">Phone</label>
+              <input type="text" id="lookupPhone" placeholder="(555) 123-4567">
+            </div>
+          </div>
+
+          <div class="manual-entry-row">
+            <div class="form-group">
+              <label for="lookupCeo">CEO/Owner</label>
+              <input type="text" id="lookupCeo" placeholder="Enter name">
+            </div>
+            <div class="form-group">
+              <label for="lookupCfo">CFO</label>
+              <input type="text" id="lookupCfo" placeholder="Enter name">
+            </div>
+            <div class="form-group">
+              <label for="lookupEsopDate">ESOP Established</label>
+              <input type="text" id="lookupEsopDate" placeholder="Month Year (e.g., Jan 2025)">
+            </div>
+          </div>
+
+          <div class="manual-entry-row">
+            <div class="form-group">
+              <label for="lookupState">State</label>
+              <input type="text" id="lookupState" placeholder="CA, TX, NY, etc.">
+            </div>
+            <div class="form-group">
+              <label for="lookupCity">City</label>
+              <input type="text" id="lookupCity" placeholder="Enter city">
+            </div>
+            <div class="form-group">
+              <label for="lookupIndustry">Industry</label>
+              <input type="text" id="lookupIndustry" placeholder="e.g., Construction, Tech">
+            </div>
+          </div>
+
+          <div class="manual-entry-row">
+            <div class="form-group">
+              <label for="lookupCorpType">Corporation Type</label>
+              <select id="lookupCorpType">
+                <option value="">-- Select --</option>
+                <option value="S Corp">S Corp</option>
+                <option value="C Corp">C Corp</option>
+                <option value="Unknown">Unknown</option>
+              </select>
+            </div>
+          </div>
+
+          <button class="btn btn-success" onclick="addFromLookup()" style="margin-top: 20px;">
+            Add to Tracker
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- News & Announcements Tab -->
+    <div id="news-tab" class="tab-content">
+      <div class="search-panel">
+        <h3 style="color: #4fc3f7; margin-bottom: 10px;">Find Newly Established ESOPs</h3>
+        <p style="color: #90a4ae; margin-bottom: 20px;">
+          Search for ESOP announcements from the <strong style="color: #ffd54f;">last 2 weeks</strong>. Results appear below — click <strong style="color: #66bb6a;">Add to Tracker</strong> on any company you want to track.
+        </p>
+
+        <div style="display: flex; gap: 15px; flex-wrap: wrap; align-items: center; margin-bottom: 25px;">
+          <button class="btn btn-primary" onclick="searchAllNews()" id="searchNewsBtn" style="padding: 16px 40px; font-size: 1.1rem;">
+            Search for New ESOPs (Last 2 Weeks)
+          </button>
+          <button class="btn btn-secondary" onclick="openExternalSearches()" style="padding: 12px 20px;">
+            Also Open External Searches
+          </button>
+        </div>
+
+        <div id="newsResults"></div>
+
+        <div style="margin-top: 25px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1);">
+          <h4 style="color: #4fc3f7; margin-bottom: 15px;">Additional Resources</h4>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px;">
+            <div class="news-source">
+              <h4 style="color: #4fc3f7; margin-bottom: 8px;">Industry Publications</h4>
+              <ul style="list-style: none; line-height: 2;">
+                <li><a href="https://www.nceo.org/employee-ownership-blog" target="_blank">NCEO Employee Ownership Blog</a></li>
+                <li><a href="https://www.menke.com/esop-industry-news/" target="_blank">Menke ESOP Industry News</a></li>
+                <li><a href="https://www.esop.org/news" target="_blank">ESOP Association News</a></li>
+              </ul>
+            </div>
+            <div class="news-source">
+              <h4 style="color: #4fc3f7; margin-bottom: 8px;">Government & Databases</h4>
+              <ul style="list-style: none; line-height: 2;">
+                <li><a href="https://www.efast.dol.gov/5500search/" target="_blank">DOL EFAST2 Form 5500 Search</a></li>
+                <li><a href="https://www.nceo.org/research/data/national-esop-database" target="_blank">NCEO National ESOP Database</a></li>
+                <li><a href="https://www.esop.org/maps/us-esop-heatmap.php" target="_blank">ESOP Association Heatmap</a></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Manual Entry Tab -->
+    <div id="manual-tab" class="tab-content">
+      <div class="search-panel">
+        <h3 style="color: #4fc3f7; margin-bottom: 20px;">Add ESOP Company Manually</h3>
+
+        <div class="manual-entry-row">
+          <div class="form-group">
+            <label for="companyName">Company Name *</label>
+            <input type="text" id="companyName" placeholder="Enter company name">
+          </div>
+          <div class="form-group">
+            <label for="website">Website</label>
+            <input type="text" id="website" placeholder="www.example.com">
+          </div>
+          <div class="form-group">
+            <label for="phone">Phone Number</label>
+            <input type="text" id="phone" placeholder="(555) 123-4567">
+          </div>
+        </div>
+
+        <div class="manual-entry-row">
+          <div class="form-group">
+            <label for="ceo">CEO/Owner</label>
+            <input type="text" id="ceo" placeholder="Enter name">
+          </div>
+          <div class="form-group">
+            <label for="cfo">CFO</label>
+            <input type="text" id="cfo" placeholder="Enter name">
+          </div>
+          <div class="form-group">
+            <label for="esopDate">ESOP Established Date</label>
+            <input type="date" id="esopDate">
+          </div>
+        </div>
+
+        <div class="manual-entry-row">
+          <div class="form-group">
+            <label for="state">State</label>
+            <input type="text" id="state" placeholder="CA, TX, NY, etc.">
+          </div>
+          <div class="form-group">
+            <label for="city">City</label>
+            <input type="text" id="city" placeholder="Enter city">
+          </div>
+          <div class="form-group">
+            <label for="ein">EIN (Optional)</label>
+            <input type="text" id="ein" placeholder="XX-XXXXXXX">
+          </div>
+          <div class="form-group">
+            <label for="corpType">Corporation Type</label>
+            <select id="corpType">
+              <option value="">-- Select --</option>
+              <option value="S Corp">S Corp</option>
+              <option value="C Corp">C Corp</option>
+              <option value="Unknown">Unknown</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="addManualEntry()" style="margin-top: 20px;">
+          Add to List
+        </button>
+      </div>
+    </div>
+
+    <!-- Results Tab -->
+    <div id="results-tab" class="tab-content">
+      <div id="results">
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+          <h3>No Data Yet</h3>
+          <p>Import a CSV file or add companies manually to get started</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let esopData = [];
+
+    // Load saved data from localStorage
+    document.addEventListener('DOMContentLoaded', () => {
+      const saved = localStorage.getItem('esopData');
+      if (saved) {
+        esopData = JSON.parse(saved);
+        updateBadge();
+        if (esopData.length > 0) {
+          renderResults();
+        }
+      }
+
+      // Setup drag and drop
+      const dropZone = document.getElementById('fileDrop');
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('drag-over');
+      });
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('drag-over');
+      });
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('drag-over');
+        const file = e.dataTransfer.files[0];
+        if (file) processFile(file);
+      });
+    });
+
+    function showTab(tabName) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+
+      document.querySelector(`[onclick="showTab('${tabName}')"]`).classList.add('active');
+      document.getElementById(`${tabName}-tab`).classList.add('active');
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (file) processFile(file);
+    }
+
+    function processFile(file) {
+      const reader = new FileReader();
+
+      if (file.name.endsWith('.csv')) {
+        reader.onload = (e) => {
+          const text = e.target.result;
+          parseCSV(text);
+        };
+        reader.readAsText(file);
+      } else if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
+        reader.onload = (e) => {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+          processImportedData(jsonData);
+        };
+        reader.readAsArrayBuffer(file);
+      }
+    }
+
+    function parseCSV(text) {
+      const lines = text.split('\n');
+      if (lines.length < 2) return;
+
+      const headers = parseCSVLine(lines[0]);
+      const data = [];
+
+      for (let i = 1; i < lines.length; i++) {
+        if (lines[i].trim()) {
+          const values = parseCSVLine(lines[i]);
+          const row = {};
+          headers.forEach((header, index) => {
+            row[header.trim()] = values[index] ? values[index].trim() : '';
+          });
+          data.push(row);
+        }
+      }
+
+      processImportedData(data);
+    }
+
+    function parseCSVLine(line) {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < line.length; i++) {
+        const char = line[i];
+        if (char === '"') {
+          inQuotes = !inQuotes;
+        } else if (char === ',' && !inQuotes) {
+          result.push(current.replace(/^"|"$/g, ''));
+          current = '';
+        } else {
+          current += char;
+        }
+      }
+      result.push(current.replace(/^"|"$/g, ''));
+      return result;
+    }
+
+    function processImportedData(data) {
+      // Map common DOL field names to our format
+      const mappedData = data.map(row => ({
+        companyName: row['SPONSOR_DFE_NAME'] || row['Sponsor Name'] || row['Company Name'] || row['companyName'] || '',
+        website: row['website'] || row['Website'] || '',
+        phone: row['SPONSOR_DFE_PHONE_NUM'] || row['Phone'] || row['phone'] || '',
+        ceo: row['ceo'] || row['CEO'] || row['CEO/Owner'] || '',
+        cfo: row['cfo'] || row['CFO'] || '',
+        esopEstablished: row['PLAN_EFF_DATE'] || row['Plan Effective Date'] || row['ESOP Established'] || row['esopEstablished'] || '',
+        state: row['SPONS_DFE_MAIL_US_STATE'] || row['State'] || row['state'] || '',
+        city: row['SPONS_DFE_MAIL_US_CITY'] || row['City'] || row['city'] || '',
+        ein: row['SPONSOR_DFE_EIN'] || row['EIN'] || row['ein'] || '',
+        planName: row['PLAN_NAME'] || row['Plan Name'] || row['planName'] || '',
+        participants: row['TOT_PARTCP_BOY_CNT'] || row['Total Participants'] || row['participants'] || '',
+        assets: row['TOT_ASSETS_BOY_AMT'] || row['Total Assets'] || row['assets'] || '',
+        corpType: row['Corp Type'] || row['Corporation Type'] || row['corpType'] || ''
+      }));
+
+      // Filter for ESOP-related entries
+      const esopEntries = mappedData.filter(row => {
+        const name = (row.companyName + ' ' + row.planName).toUpperCase();
+        return name.includes('ESOP') ||
+               name.includes('EMPLOYEE STOCK') ||
+               name.includes('STOCK OWNERSHIP');
+      });
+
+      // If no ESOP filter matches, use all data (user might have pre-filtered)
+      const newEntries = esopEntries.length > 0 ? esopEntries : mappedData;
+
+      // Merge with existing data instead of replacing
+      const existingNames = new Set(esopData.map(e => (e.companyName || '').toLowerCase()));
+      let added = 0;
+      newEntries.forEach(entry => {
+        const name = (entry.companyName || '').toLowerCase();
+        if (name && !existingNames.has(name)) {
+          esopData.push(entry);
+          existingNames.add(name);
+          added++;
+        }
+      });
+
+      saveData();
+      renderResults();
+      showTab('results');
+      if (esopData.length > 0) {
+        alert(`Import complete! ${added} new companies added (${newEntries.length - added} duplicates skipped). Total: ${esopData.length} companies.`);
+      }
+    }
+
+    function addManualEntry() {
+      const companyName = document.getElementById('companyName').value;
+      if (!companyName) {
+        alert('Please enter a company name');
+        return;
+      }
+
+      esopData.push({
+        companyName: companyName,
+        website: document.getElementById('website').value,
+        phone: document.getElementById('phone').value,
+        ceo: document.getElementById('ceo').value,
+        cfo: document.getElementById('cfo').value,
+        esopEstablished: document.getElementById('esopDate').value,
+        state: document.getElementById('state').value,
+        city: document.getElementById('city').value,
+        ein: document.getElementById('ein').value,
+        corpType: document.getElementById('corpType').value,
+        planName: '',
+        participants: '',
+        assets: ''
+      });
+
+      // Clear form
+      ['companyName', 'website', 'phone', 'ceo', 'cfo', 'esopDate', 'state', 'city', 'ein', 'corpType'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+
+      saveData();
+      renderResults();
+      showTab('results');
+    }
+
+    function saveData() {
+      localStorage.setItem('esopData', JSON.stringify(esopData));
+      updateBadge();
+      showSaveStatus();
+    }
+
+    function updateBadge() {
+      const badge = document.getElementById('dataBadge');
+      if (badge) {
+        if (esopData.length > 0) {
+          badge.textContent = esopData.length;
+          badge.style.display = 'inline-flex';
+        } else {
+          badge.style.display = 'none';
+        }
+      }
+    }
+
+    function showSaveStatus() {
+      const status = document.getElementById('saveStatus');
+      if (!status) return;
+      status.className = 'save-status saving';
+      status.innerHTML = '<span class="save-dot"></span> Saving...';
+      setTimeout(() => {
+        status.className = 'save-status saved';
+        status.innerHTML = '<span class="save-dot"></span> All changes saved';
+      }, 500);
+    }
+
+    function saveBackup() {
+      if (!esopData || esopData.length === 0) {
+        alert('No data to back up');
+        return;
+      }
+      const backup = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        count: esopData.length,
+        data: esopData
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `esop_tracker_backup_${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function loadBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const backup = JSON.parse(e.target.result);
+          const data = backup.data || backup;
+          if (!Array.isArray(data)) {
+            alert('Invalid backup file format');
+            return;
+          }
+          const existingNames = new Set(esopData.map(e => e.companyName.toLowerCase()));
+          let added = 0;
+          data.forEach(entry => {
+            if (entry.companyName && !existingNames.has(entry.companyName.toLowerCase())) {
+              esopData.push(entry);
+              existingNames.add(entry.companyName.toLowerCase());
+              added++;
+            }
+          });
+          saveData();
+          renderResults();
+          showTab('results');
+          alert(`Backup loaded! ${added} new companies added (${data.length - added} duplicates skipped). Total: ${esopData.length} companies.`);
+        } catch (err) {
+          alert('Error reading backup file: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function renderResults() {
+      if (!esopData || esopData.length === 0) {
+        document.getElementById('results').innerHTML = `
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+            <h3>No Data Yet</h3>
+            <p>Import a CSV file or add companies manually to get started</p>
+          </div>
+        `;
+        return;
+      }
+
+      let html = `
+        <div class="results-header">
+          <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
+            <span class="results-count">${esopData.length} ESOP Companies</span>
+            <span class="save-status saved" id="saveStatus">
+              <span class="save-dot"></span> All changes saved
+            </span>
+          </div>
+          <div class="button-group">
+            <button class="btn btn-warning" onclick="saveBackup()" title="Download a backup JSON file of all your data">Save Backup</button>
+            <button class="btn btn-secondary" onclick="document.getElementById('loadBackupInput').click()" title="Load a previously saved backup file">Load Backup</button>
+            <input type="file" id="loadBackupInput" accept=".json" onchange="loadBackup(event)" style="display:none;">
+            <button class="btn btn-secondary" onclick="clearData()">Clear All</button>
+            <button class="btn btn-success" onclick="exportToExcel()">Export to Excel</button>
+          </div>
+        </div>
+        <div class="results-table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Company Name</th>
+                <th>Website</th>
+                <th>Phone</th>
+                <th>CEO/Owner</th>
+                <th>CFO</th>
+                <th>ESOP Established</th>
+                <th>State</th>
+                <th>Corp Type</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+      `;
+
+      esopData.forEach((esop, index) => {
+        html += `
+          <tr data-index="${index}">
+            <td>${esop.companyName || 'N/A'}</td>
+            <td>
+              <span class="editable ${!esop.website ? 'empty' : ''}"
+                    contenteditable="true"
+                    data-field="website"
+                    data-index="${index}"
+                    onblur="updateField(${index}, 'website', this.textContent)">
+                ${esop.website || 'Click to add'}
+              </span>
+            </td>
+            <td>
+              <span class="editable ${!esop.phone ? 'empty' : ''}"
+                    contenteditable="true"
+                    data-field="phone"
+                    data-index="${index}"
+                    onblur="updateField(${index}, 'phone', this.textContent)">
+                ${esop.phone || 'Click to add'}
+              </span>
+            </td>
+            <td>
+              <span class="editable ${!esop.ceo ? 'empty' : ''}"
+                    contenteditable="true"
+                    data-field="ceo"
+                    data-index="${index}"
+                    onblur="updateField(${index}, 'ceo', this.textContent)">
+                ${esop.ceo || 'Click to add'}
+              </span>
+            </td>
+            <td>
+              <span class="editable ${!esop.cfo ? 'empty' : ''}"
+                    contenteditable="true"
+                    data-field="cfo"
+                    data-index="${index}"
+                    onblur="updateField(${index}, 'cfo', this.textContent)">
+                ${esop.cfo || 'Click to add'}
+              </span>
+            </td>
+            <td>${esop.esopEstablished || 'N/A'}</td>
+            <td>${esop.state || 'N/A'}</td>
+            <td>
+              <select class="corp-type-select"
+                      onchange="updateField(${index}, 'corpType', this.value)"
+                      style="padding: 6px 8px; border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; background: rgba(255,255,255,0.1); color: #fff; font-size: 0.9rem; cursor: pointer;">
+                <option value="" ${!esop.corpType ? 'selected' : ''} style="background: #1a1a2e;">-- Select --</option>
+                <option value="S Corp" ${esop.corpType === 'S Corp' ? 'selected' : ''} style="background: #1a1a2e;">S Corp</option>
+                <option value="C Corp" ${esop.corpType === 'C Corp' ? 'selected' : ''} style="background: #1a1a2e;">C Corp</option>
+                <option value="Unknown" ${esop.corpType === 'Unknown' ? 'selected' : ''} style="background: #1a1a2e;">Unknown</option>
+              </select>
+            </td>
+            <td>
+              <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.85rem;"
+                      onclick="deleteEntry(${index})">Delete</button>
+            </td>
+          </tr>
+        `;
+      });
+
+      html += `
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      document.getElementById('results').innerHTML = html;
+    }
+
+    function updateField(index, field, value) {
+      const cleanValue = value.trim() === 'Click to add' ? '' : value.trim();
+      esopData[index][field] = cleanValue;
+      saveData();
+    }
+
+    function deleteEntry(index) {
+      if (confirm('Delete this entry?')) {
+        esopData.splice(index, 1);
+        saveData();
+        renderResults();
+      }
+    }
+
+    function clearData() {
+      if (confirm('Clear all data? This cannot be undone.')) {
+        esopData = [];
+        saveData();
+        renderResults();
+      }
+    }
+
+    function exportToExcel() {
+      if (!esopData || esopData.length === 0) {
+        alert('No data to export');
+        return;
+      }
+
+      const exportData = esopData.map(esop => ({
+        'Company Name': esop.companyName || '',
+        'Website': esop.website || '',
+        'Phone': esop.phone || '',
+        'CEO/Owner': esop.ceo || '',
+        'CFO': esop.cfo || '',
+        'ESOP Established': esop.esopEstablished || '',
+        'State': esop.state || '',
+        'City': esop.city || '',
+        'Corp Type': esop.corpType || '',
+        'EIN': esop.ein || '',
+        'Plan Name': esop.planName || '',
+        'Total Participants': esop.participants || '',
+        'Total Assets': esop.assets || ''
+      }));
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(exportData);
+
+      // Set column widths
+      ws['!cols'] = [
+        { wch: 40 }, // Company Name
+        { wch: 30 }, // Website
+        { wch: 15 }, // Phone
+        { wch: 25 }, // CEO/Owner
+        { wch: 25 }, // CFO
+        { wch: 15 }, // ESOP Established
+        { wch: 8 },  // State
+        { wch: 20 }, // City
+        { wch: 10 }, // Corp Type
+        { wch: 12 }, // EIN
+        { wch: 40 }, // Plan Name
+        { wch: 15 }, // Total Participants
+        { wch: 15 }  // Total Assets
+      ];
+
+      XLSX.utils.book_append_sheet(wb, ws, 'ESOP Companies');
+
+      const fileName = `esop_tracker_${new Date().toISOString().split('T')[0]}.xlsx`;
+      XLSX.writeFile(wb, fileName);
+    }
+
+    // Store the current lookup company name globally for button clicks
+    let currentLookupCompany = '';
+
+    function lookupCompany() {
+      const companyName = document.getElementById('lookupCompany').value.trim();
+      if (!companyName) {
+        alert('Please enter a company name');
+        return;
+      }
+
+      currentLookupCompany = companyName;
+      const encoded = encodeURIComponent(companyName);
+
+      // Open the first search (ESOP info)
+      window.open('https://www.google.com/search?q=' + encoded + '+ESOP+employee+ownership', '_blank');
+
+      // Show the form and results
+      document.getElementById('lookupName').value = companyName;
+      document.getElementById('lookupForm').style.display = 'block';
+
+      document.getElementById('lookupResults').innerHTML = `
+        <div class="news-card">
+          <h4>Search Results Opened</h4>
+          <p>A search for "<strong>${companyName}</strong>" has been opened in a new tab.</p>
+          <p style="margin-top: 10px;">Click the buttons below to open additional searches:</p>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 15px;">
+            <button class="btn btn-secondary" onclick="openSearch('esop')">
+              🔍 ESOP Info
+            </button>
+            <button class="btn btn-secondary" onclick="openSearch('ceo')">
+              👤 CEO/Owner Search
+            </button>
+            <button class="btn btn-secondary" onclick="openSearch('linkedin')">
+              💼 LinkedIn
+            </button>
+            <button class="btn btn-secondary" onclick="openSearch('press')">
+              📰 Press Releases
+            </button>
+            <button class="btn btn-secondary" onclick="openSearch('cfo')">
+              💰 CFO Search
+            </button>
+            <button class="btn btn-secondary" onclick="openSearch('phone')">
+              📞 Phone/Contact
+            </button>
+            <button class="btn btn-secondary" onclick="openSearch('zoominfo')">
+              📊 ZoomInfo
+            </button>
+          </div>
+        </div>
+
+        <div class="instructions" style="margin-top: 20px;">
+          <h3>Tips for Finding Information</h3>
+          <ul style="line-height: 2; margin-left: 20px;">
+            <li><strong>Website:</strong> Usually the first result in Google, or found in press releases</li>
+            <li><strong>Phone:</strong> Check the company's website footer or "Contact Us" page</li>
+            <li><strong>CEO/Owner:</strong> Look for press releases, LinkedIn, or company "About/Team" page</li>
+            <li><strong>CFO:</strong> Often listed on LinkedIn or company leadership page (may not be public for smaller companies)</li>
+            <li><strong>ESOP Date:</strong> Found in press releases with phrases like "announces ESOP" or "becomes employee-owned"</li>
+          </ul>
+        </div>
+      `;
+
+      // Clear previous form values (except company name)
+      document.getElementById('lookupWebsite').value = '';
+      document.getElementById('lookupPhone').value = '';
+      document.getElementById('lookupCeo').value = '';
+      document.getElementById('lookupCfo').value = '';
+      document.getElementById('lookupEsopDate').value = '';
+      document.getElementById('lookupState').value = '';
+      document.getElementById('lookupCity').value = '';
+      document.getElementById('lookupIndustry').value = '';
+    }
+
+    function openSearch(type) {
+      if (!currentLookupCompany) {
+        alert('Please enter a company name first');
+        return;
+      }
+      const encoded = encodeURIComponent(currentLookupCompany);
+      let url = '';
+
+      switch(type) {
+        case 'esop':
+          url = 'https://www.google.com/search?q=' + encoded + '+ESOP+employee+ownership';
+          break;
+        case 'ceo':
+          url = 'https://www.google.com/search?q=' + encoded + '+CEO+founder+owner';
+          break;
+        case 'linkedin':
+          url = 'https://www.linkedin.com/search/results/companies/?keywords=' + encoded;
+          break;
+        case 'press':
+          url = 'https://www.prnewswire.com/search/news/?keyword=' + encoded + '+ESOP';
+          break;
+        case 'cfo':
+          url = 'https://www.google.com/search?q=' + encoded + '+CFO+chief+financial+officer';
+          break;
+        case 'phone':
+          url = 'https://www.google.com/search?q=' + encoded + '+phone+number+contact';
+          break;
+        case 'zoominfo':
+          url = 'https://www.zoominfo.com/s/#t=company&q=' + encoded;
+          break;
+      }
+
+      if (url) {
+        window.open(url, '_blank');
+      }
+    }
+
+    function addFromLookup() {
+      const companyName = document.getElementById('lookupName').value.trim();
+      if (!companyName) {
+        alert('Please enter a company name first');
+        return;
+      }
+
+      // Check if already exists
+      const exists = esopData.some(e => e.companyName.toLowerCase() === companyName.toLowerCase());
+      if (exists) {
+        alert(`${companyName} is already in your tracker!`);
+        return;
+      }
+
+      const industry = document.getElementById('lookupIndustry').value.trim();
+
+      esopData.push({
+        companyName: companyName,
+        website: document.getElementById('lookupWebsite').value.trim(),
+        phone: document.getElementById('lookupPhone').value.trim(),
+        ceo: document.getElementById('lookupCeo').value.trim(),
+        cfo: document.getElementById('lookupCfo').value.trim(),
+        esopEstablished: document.getElementById('lookupEsopDate').value.trim(),
+        state: document.getElementById('lookupState').value.trim(),
+        city: document.getElementById('lookupCity').value.trim(),
+        ein: '',
+        corpType: document.getElementById('lookupCorpType').value.trim(),
+        planName: industry ? `${companyName} ESOP (${industry})` : `${companyName} ESOP`,
+        participants: '',
+        assets: ''
+      });
+
+      saveData();
+      alert(`${companyName} added to your tracker!`);
+
+      // Clear the form
+      document.getElementById('lookupCompany').value = '';
+      document.getElementById('lookupName').value = '';
+      document.getElementById('lookupWebsite').value = '';
+      document.getElementById('lookupPhone').value = '';
+      document.getElementById('lookupCeo').value = '';
+      document.getElementById('lookupCfo').value = '';
+      document.getElementById('lookupEsopDate').value = '';
+      document.getElementById('lookupState').value = '';
+      document.getElementById('lookupCity').value = '';
+      document.getElementById('lookupIndustry').value = '';
+      document.getElementById('lookupCorpType').value = '';
+      document.getElementById('lookupForm').style.display = 'none';
+
+      // Reset the results area
+      document.getElementById('lookupResults').innerHTML = `
+        <div class="instructions">
+          <h3>How Company Lookup Works</h3>
+          <ol style="line-height: 2;">
+            <li>Enter the company name above and click "Search Company Info"</li>
+            <li>Multiple search tabs will open with results from different sources</li>
+            <li>Review the search results to find:
+              <ul style="margin-left: 20px; margin-top: 5px;">
+                <li><strong>Website</strong> - Usually in the first Google result or press release</li>
+                <li><strong>Phone</strong> - Check the company website's Contact page</li>
+                <li><strong>CEO/Owner</strong> - Look in press releases or LinkedIn</li>
+                <li><strong>CFO</strong> - Check LinkedIn or company About/Leadership page</li>
+                <li><strong>ESOP Date</strong> - Found in press releases announcing the ESOP</li>
+              </ul>
+            </li>
+            <li>Fill in the form below with the information you find</li>
+            <li>Click "Add to Tracker" to save the company</li>
+          </ol>
+        </div>
+      `;
+
+      // Switch to results tab
+      showTab('results');
+    }
+
+    // ===== NEWS SEARCH FUNCTIONS =====
+    let newsSearchResults = [];
+
+    function getDateRange() {
+      const now = new Date();
+      const twoWeeksAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
+      const formatDate = (d) => d.toISOString().split('T')[0];
+      const gMin = `${twoWeeksAgo.getMonth()+1}/${twoWeeksAgo.getDate()}/${twoWeeksAgo.getFullYear()}`;
+      const gMax = `${now.getMonth()+1}/${now.getDate()}/${now.getFullYear()}`;
+      return { from: twoWeeksAgo, to: now, formatFrom: formatDate(twoWeeksAgo), formatTo: formatDate(now), gMin, gMax };
+    }
+
+    function openExternalSearches() {
+      const dr = getDateRange();
+      const googleDateParam = `tbs=cdr:1,cd_min:${dr.gMin},cd_max:${dr.gMax}`;
+      const urls = [
+        `https://news.google.com/search?q=ESOP+OR+"employee+ownership"+OR+"employee+stock+ownership+plan"+when:14d`,
+        `https://www.google.com/search?q="announces+ESOP"+OR+"transitions+to+employee+ownership"+OR+"becomes+employee-owned"+site:prnewswire.com+OR+site:businesswire.com+OR+site:globenewswire.com&${googleDateParam}`,
+        `https://www.prnewswire.com/search/news/?keyword=ESOP+OR+%22employee+ownership%22&page=1&pagesize=25&daterange=custom&fromdate=${dr.formatFrom}&todate=${dr.formatTo}`
+      ];
+      urls.forEach((u, i) => setTimeout(() => window.open(u, '_blank'), i * 300));
+    }
+
+    async function searchAllNews() {
+      const btn = document.getElementById('searchNewsBtn');
+      const resultsDiv = document.getElementById('newsResults');
+      const dr = getDateRange();
+      const fromStr = dr.from.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      const toStr = dr.to.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+      btn.disabled = true;
+      btn.textContent = 'Searching...';
+
+      resultsDiv.innerHTML = `
+        <div style="text-align: center; padding: 40px;">
+          <div class="spinner"></div>
+          <p style="color: #90a4ae;">Searching for new ESOP announcements from ${fromStr} to ${toStr}...</p>
+        </div>
+      `;
+
+      // Use multiple Google News RSS queries via CORS proxies
+      const queries = [
+        'ESOP "employee ownership" announces',
+        '"employee stock ownership plan" new',
+        '"transitions to employee ownership" OR "becomes employee-owned"',
+        '"sold to ESOP" OR "establishes ESOP"'
+      ];
+
+      const corsProxies = [
+        'https://api.allorigins.win/raw?url=',
+        'https://api.codetabs.com/v1/proxy?quest='
+      ];
+
+      let allResults = [];
+
+      for (const query of queries) {
+        const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}+when:14d&hl=en-US&gl=US&ceid=US:en`;
+
+        let fetched = false;
+        for (const proxy of corsProxies) {
+          if (fetched) break;
+          try {
+            const resp = await fetch(proxy + encodeURIComponent(rssUrl), { signal: AbortSignal.timeout(8000) });
+            if (!resp.ok) continue;
+            const text = await resp.text();
+            const parser = new DOMParser();
+            const xml = parser.parseFromString(text, 'text/xml');
+            const items = xml.querySelectorAll('item');
+
+            items.forEach(item => {
+              const title = item.querySelector('title')?.textContent || '';
+              const link = item.querySelector('link')?.textContent || '';
+              const pubDate = item.querySelector('pubDate')?.textContent || '';
+              const description = item.querySelector('description')?.textContent || '';
+              const source = item.querySelector('source')?.textContent || '';
+
+              // Only include results within the last 2 weeks
+              const date = new Date(pubDate);
+              if (date >= dr.from) {
+                allResults.push({ title, link, pubDate: date, description, source });
+              }
+            });
+            fetched = true;
+          } catch(e) {
+            // try next proxy
+          }
+        }
+      }
+
+      // Deduplicate by title similarity
+      const seen = new Set();
+      const unique = [];
+      allResults.forEach(r => {
+        const key = r.title.toLowerCase().replace(/[^a-z0-9]/g, '').substring(0, 60);
+        if (!seen.has(key)) {
+          seen.add(key);
+          unique.push(r);
+        }
+      });
+
+      // Sort by date, newest first
+      unique.sort((a, b) => b.pubDate - a.pubDate);
+
+      // Filter for ESOP-relevant results
+      const esopKeywords = ['esop', 'employee own', 'employee stock', 'employee-own', 'stock ownership', 'sold to employees', 'becomes 100%'];
+      const filtered = unique.filter(r => {
+        const text = (r.title + ' ' + r.description).toLowerCase();
+        return esopKeywords.some(kw => text.includes(kw));
+      });
+
+      newsSearchResults = filtered;
+
+      btn.disabled = false;
+      btn.textContent = 'Search for New ESOPs (Last 2 Weeks)';
+
+      if (filtered.length === 0) {
+        resultsDiv.innerHTML = `
+          <div class="news-card" style="border-color: rgba(255, 193, 7, 0.4); background: rgba(255, 193, 7, 0.08);">
+            <h4 style="color: #ffd54f;">No Results Found via RSS</h4>
+            <p style="margin-top: 8px;">The automated search didn't return results (this can happen due to network restrictions on local files).</p>
+            <p style="margin-top: 12px;"><strong>Try these alternatives:</strong></p>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 15px;">
+              <button class="btn btn-primary" onclick="openExternalSearches()">Open External Searches</button>
+              <button class="btn btn-secondary" onclick="showManualNewsEntry()">Manually Add a Company You Found</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // Render results
+      let html = `
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+          <h4 style="color: #66bb6a;">${filtered.length} ESOP Announcements Found <span style="color: #607d8b; font-weight: normal; font-size: 0.85rem;">(${fromStr} - ${toStr})</span></h4>
+          <button class="btn btn-secondary" onclick="openExternalSearches()" style="padding: 8px 16px; font-size: 0.85rem;">Open Full Searches in Browser</button>
+        </div>
+      `;
+
+      filtered.forEach((result, idx) => {
+        const dateStr = result.pubDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        const cleanDesc = result.description.replace(/<[^>]*>/g, '').substring(0, 250);
+        const companyGuess = extractCompanyName(result.title);
+        const alreadyTracked = companyGuess && esopData.some(e => e.companyName.toLowerCase() === companyGuess.toLowerCase());
+
+        html += `
+          <div class="news-card" id="newsItem${idx}">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 15px; flex-wrap: wrap;">
+              <div style="flex: 1; min-width: 300px;">
+                <h4><a href="${result.link}" target="_blank" style="color: #4fc3f7; text-decoration: none;">${result.title}</a></h4>
+                <p style="margin-top: 8px;">${cleanDesc}${cleanDesc.length >= 250 ? '...' : ''}</p>
+                <div class="meta" style="margin-top: 8px;">
+                  ${dateStr}${result.source ? ' | ' + result.source : ''}
+                </div>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 8px; min-width: 200px;">
+                ${alreadyTracked ? `
+                  <span style="color: #66bb6a; font-size: 0.9rem; padding: 8px 12px; background: rgba(102,187,106,0.1); border-radius: 6px; text-align: center;">Already in Tracker</span>
+                ` : `
+                  <div style="display: flex; flex-direction: column; gap: 6px;">
+                    <input type="text" id="newsCompany${idx}" value="${companyGuess || ''}" placeholder="Company name"
+                           style="padding: 8px 10px; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; background: rgba(255,255,255,0.1); color: #fff; font-size: 0.85rem;">
+                    <button class="btn btn-success" onclick="addFromNews(${idx})" style="padding: 8px 16px; font-size: 0.85rem; white-space: nowrap;">
+                      Add to Tracker
+                    </button>
+                  </div>
+                `}
+              </div>
+            </div>
+          </div>
+        `;
+      });
+
+      resultsDiv.innerHTML = html;
+    }
+
+    function extractCompanyName(title) {
+      // Try to extract a company name from a press release title
+      // Common patterns: "Company Name Announces ESOP", "Company Name Transitions to...", "Company Name Becomes..."
+      const patterns = [
+        /^(.+?)\s+(?:announces|establishes|creates|forms|transitions|becomes|completes|sells|closes)/i,
+        /^(.+?)\s+(?:ESOP|employee stock|employee ownership)/i,
+        /^(.+?)\s*[-|:,]\s/,
+      ];
+
+      for (const pattern of patterns) {
+        const match = title.match(pattern);
+        if (match && match[1]) {
+          let name = match[1].trim();
+          // Clean up common prefixes
+          name = name.replace(/^(Press Release|PR|News|Update|Breaking)[\s:|-]+/i, '').trim();
+          if (name.length > 3 && name.length < 80) {
+            return name;
+          }
+        }
+      }
+      return '';
+    }
+
+    function addFromNews(idx) {
+      const nameInput = document.getElementById(`newsCompany${idx}`);
+      const companyName = nameInput ? nameInput.value.trim() : '';
+
+      if (!companyName) {
+        alert('Please enter the company name');
+        nameInput?.focus();
+        return;
+      }
+
+      // Check if already exists
+      if (esopData.some(e => e.companyName.toLowerCase() === companyName.toLowerCase())) {
+        alert(`${companyName} is already in your tracker!`);
+        return;
+      }
+
+      const result = newsSearchResults[idx];
+      const dateStr = result ? result.pubDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '';
+
+      esopData.push({
+        companyName: companyName,
+        website: '',
+        phone: '',
+        ceo: '',
+        cfo: '',
+        esopEstablished: dateStr,
+        state: '',
+        city: '',
+        ein: '',
+        corpType: '',
+        planName: `${companyName} ESOP`,
+        participants: '',
+        assets: ''
+      });
+
+      saveData();
+      renderResults();
+
+      // Update the news card to show it was added
+      const card = document.getElementById(`newsItem${idx}`);
+      if (card) {
+        const btnArea = card.querySelector('div[style*="min-width: 200px"]');
+        if (btnArea) {
+          btnArea.innerHTML = `<span style="color: #66bb6a; font-size: 0.9rem; padding: 8px 12px; background: rgba(102,187,106,0.1); border-radius: 6px; text-align: center;">Added to Tracker!</span>`;
+        }
+      }
+    }
+
+    function showManualNewsEntry() {
+      showTab('manual');
+    }
+
+    function quickAdd(name, state, city, date, industry, btn) {
+      // Check if already exists
+      const exists = esopData.some(e => e.companyName.toLowerCase() === name.toLowerCase());
+      if (exists) {
+        alert(`${name} is already in your tracker!`);
+        return;
+      }
+
+      esopData.push({
+        companyName: name,
+        website: '',
+        phone: '',
+        ceo: '',
+        cfo: '',
+        esopEstablished: date,
+        state: state,
+        city: city,
+        ein: '',
+        planName: industry ? `${name} ESOP (${industry})` : `${name} ESOP`,
+        participants: '',
+        assets: ''
+      });
+
+      saveData();
+      alert(`${name} added to your tracker!`);
+
+      // Update button to show it's been added
+      if (btn) {
+        btn.textContent = 'Added!';
+        btn.disabled = true;
+        btn.classList.remove('btn-primary');
+        btn.classList.add('btn-secondary');
+      }
+    }
+
+    function quickAddFull(data, btn) {
+      // Check if already exists
+      const exists = esopData.some(e => e.companyName.toLowerCase() === data.name.toLowerCase());
+      if (exists) {
+        alert(`${data.name} is already in your tracker!`);
+        return;
+      }
+
+      esopData.push({
+        companyName: data.name,
+        website: data.website || '',
+        phone: data.phone || '',
+        ceo: data.ceo || '',
+        cfo: data.cfo || '',
+        esopEstablished: data.date,
+        state: data.state || '',
+        city: data.city || '',
+        ein: data.ein || '',
+        planName: data.industry ? `${data.name} ESOP (${data.industry})` : `${data.name} ESOP`,
+        participants: '',
+        assets: ''
+      });
+
+      saveData();
+      alert(`${data.name} added to your tracker with full details!`);
+
+      // Update button to show it's been added
+      if (btn) {
+        btn.textContent = 'Added!';
+        btn.disabled = true;
+        btn.classList.remove('btn-primary');
+        btn.classList.add('btn-secondary');
+      }
+    }
+  </script>
+</body>
+</html>
